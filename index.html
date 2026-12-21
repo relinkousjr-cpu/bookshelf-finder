@@ -1081,6 +1081,18 @@ Return ONLY valid JSON (no markdown fences, no extra prose) matching this schema
 
     let currentShareFile = null;
 
+    function canvasToPngFile(canvas, fileName) {
+      const dataUrl = canvas.toDataURL("image/png");
+      const parts = dataUrl.split(",");
+      const mime = parts[0].match(/:(.*?);/)[1];
+      const binary = atob(parts[1]);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return new File([bytes], fileName, { type: mime });
+    }
+
     closePhotoOverlayBtn.addEventListener("click", () => {
       photoSaveOverlay.classList.remove("show");
     });
@@ -1110,23 +1122,46 @@ Return ONLY valid JSON (no markdown fences, no extra prose) matching this schema
     downloadPhotoBtn.addEventListener("click", () => {
       const subjectText = lastSubject || subjectInput.value.trim() || "bookshelf";
       const slug = subjectText.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 32);
-      const imgData = annotatedCanvas.toDataURL("image/png");
+      const fileName = `marked-${slug}.png`;
 
       if (isIOS) {
-        photoSaveImg.src = imgData;
-        sharePhotoBtn.classList.add("hidden");
+        try {
+          const file = canvasToPngFile(annotatedCanvas, fileName);
+          currentShareFile = file;
+
+          if (navigator.share) {
+            navigator.share({ files: [file], title: "Marked Bookshelf Photo" })
+              .then(() => setStatus("Photo shared / saved."))
+              .catch((err) => {
+                if (err && err.name === "AbortError") {
+                  setStatus("Save canceled.");
+                } else {
+                  photoSaveImg.src = annotatedCanvas.toDataURL("image/png");
+                  sharePhotoBtn.classList.remove("hidden");
+                  photoSaveOverlay.classList.add("show");
+                  setStatus("Tap Share / Save to Photos above, or press and hold the photo.");
+                }
+              });
+            return;
+          }
+        } catch (err) {
+          console.error(err);
+        }
+
+        photoSaveImg.src = annotatedCanvas.toDataURL("image/png");
+        sharePhotoBtn.classList.remove("hidden");
         photoSaveOverlay.classList.add("show");
-        setStatus("Press and hold the photo, then tap Save to Photos.");
+        setStatus("Tap Share / Save to Photos above, or press and hold the photo.");
         return;
       }
 
       const imgLink = document.createElement("a");
-      imgLink.download = `marked-${slug}.png`;
-      imgLink.href = imgData;
+      imgLink.download = fileName;
+      imgLink.href = annotatedCanvas.toDataURL("image/png");
       document.body.appendChild(imgLink);
       imgLink.click();
       document.body.removeChild(imgLink);
-      setStatus(`Saved marked-${slug}.png`);
+      setStatus(`Saved ${fileName}`);
     });
 
     // Button 2: Go straight to Print Preview (print or save as PDF from there)

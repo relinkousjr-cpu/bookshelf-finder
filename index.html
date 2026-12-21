@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Bookshelf Subject Finder (Multi-AI)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --info: #a855f7;
+    }
+
+    * { box-sizing: border-box; }
+    button { touch-action: manipulation; -webkit-tap-highlight-color: rgba(56, 189, 248, 0.25); }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 14px;
+    }
+
+    .app { max-width: 760px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 10px;
+    }
+
+    h1 { font-size: 1.2rem; margin: 0; letter-spacing: -0.02em; }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="url"],
+    select,
+    textarea {
+      width: 100%;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 11px 12px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-family: inherit;
+      margin-bottom: 12px;
+    }
+
+    input[type="file"] {
+      width: 100%;
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-bottom: 12px;
+    }
+
+    .btn-row { display: flex; gap: 8px; }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--accent);
+      color: #082f49;
+      border: none;
+      padding: 13px;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: #334155;
+      color: var(--text);
+      border: none;
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 8px;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+      border: 1px solid #ef4444;
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 8px;
+    }
+
+    .hidden { display: none; }
+
+    .status { font-size: 0.92rem; color: var(--muted); margin-top: 10px; min-height: 20px; }
+    .status.error { color: #f87171; }
+
+    canvas {
+      width: 100%;
+      height: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      display: block;
+      background: #020617;
+    }
+
+    .result-item {
+      border: 1px solid var(--border);
+      background: #0b1220;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .result-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .badge-num {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: #020617;
+    }
+
+    .book-title { font-weight: 700; font-size: 1.02rem; margin: 0; }
+    .book-author { font-size: 0.88rem; color: var(--muted); margin: 2px 0 0 0; }
+
+    .pill {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      margin: 6px 0;
+    }
+
+    .pill.verified { background: rgba(34,197,94,0.2); color: #86efac; border: 1px solid #22c55e; }
+    .pill.estimated { background: rgba(245,158,11,0.2); color: #fcd34d; border: 1px solid #f59e0b; }
+    .pill.check_index { background: rgba(168,85,247,0.2); color: #d8b4fe; border: 1px solid #a855f7; }
+
+    .small-note { font-size: 0.82rem; color: var(--muted); margin-top: 6px; }
+    .guide-box {
+      background: #0b1220;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 0.84rem;
+      color: #cbd5e1;
+      margin-bottom: 12px;
+    }
+
+    .preview-thumb {
+      max-width: 100%;
+      max-height: 240px;
+      object-fit: contain;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      display: block;
+      margin-bottom: 12px;
+    }
+
+    #printReport { display: none; }
+
+    .preview-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #0f172a;
+      color: #f8fafc;
+      overflow-y: auto;
+      padding: 16px;
+      display: none;
+    }
+    .preview-overlay.show { display: block; }
+    .preview-toolbar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      position: sticky;
+      top: 0;
+      background: #0f172a;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .preview-tip {
+      background: #1e293b;
+      border: 1px dashed var(--accent);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      color: #e2e8f0;
+      margin-bottom: 12px;
+    }
+    .report-paper {
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 10px;
+      padding: 16px;
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    .report-paper h1 { font-size: 20px; margin: 0 0 6px 0; color: #0f172a; }
+    .report-paper .print-meta { font-size: 13px; color: #475569; margin-bottom: 12px; }
+    .report-paper img {
+      max-width: 100%;
+      max-height: 75vh;
+      width: auto;
+      height: auto;
+      display: block;
+      margin: 0 auto 14px auto;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+    }
+    .report-paper .print-item {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 10px;
+      page-break-inside: avoid;
+    }
+
+    @media print {
+      .preview-overlay { display: none !important; }
+      @page { margin: 0.4in; }
+      body { background: #ffffff !important; color: #0f172a !important; padding: 0; }
+      .app { display: none !important; }
+      #printReport {
+        display: block !important;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        color: #0f172a;
+      }
+      #printReport h1 { font-size: 20px; margin: 0 0 6px 0; color: #0f172a; }
+      #printReport .print-meta { font-size: 13px; color: #475569; margin-bottom: 12px; }
+      #printReport img {
+        max-width: 100%;
+        max-height: 7.5in;
+        width: auto;
+        height: auto;
+        display: block;
+        margin: 0 auto 14px auto;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        page-break-inside: avoid;
+      }
+      #printReport .print-books-start {
+        page-break-before: always;
+        break-before: page;
+      }
+      #printReport .print-item {
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 10px;
+        margin-bottom: 10px;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Bookshelf Subject Finder</h1>
+      <div class="btn-row">
+        <button id="toggleNotesBtn" class="btn-ghost" type="button">Notes</button>
+        <button id="toggleSettingsBtn" class="btn-ghost" type="button">API Settings</button>
+      </div>
+    </header>
+
+    <div id="notesCard" class="card hidden">
+      <label for="notesInput">App Notes &amp; Ideas for Future Updates</label>
+      <textarea id="notesInput" rows="5" placeholder="Write down bugs, ideas, or changes you want to add later..."></textarea>
+      <div class="btn-row">
+        <button id="saveNotesBtn" class="btn-secondary" type="button">Save Notes</button>
+        <button id="clearNotesBtn" class="btn-danger" type="button">Clear Notes</button>
+      </div>
+      <div id="notesStamp" class="small-note">Not saved yet.</div>
+    </div>
+
+    <div id="settingsCard" class="card hidden">
+      <div class="guide-box" id="providerHelp">
+        Your API key is saved <strong>only on this device</strong> (localStorage) and never embedded inside this HTML file.
+      </div>
+
+      <label for="providerSelect">AI Provider</label>
+      <select id="providerSelect">
+        <option value="gemini">Google Gemini (Free tier available)</option>
+        <option value="openai">OpenAI (ChatGPT API)</option>
+        <option value="anthropic">Anthropic (Claude API)</option>
+        <option value="custom">Custom / OpenAI-Compatible (OpenRouter, etc.)</option>
+      </select>
+
+      <div id="customEndpointWrap" class="hidden">
+        <label for="customEndpointInput">API Endpoint URL</label>
+        <input id="customEndpointInput" type="url" placeholder="https://openrouter.ai/api/v1/chat/completions" />
+      </div>
+
+      <label for="modelInput">Model ID (editable)</label>
+      <input id="modelInput" type="text" placeholder="e.g., gemini-3.8-flash" />
+
+      <label for="apiKeyInput">API Key</label>
+      <input id="apiKeyInput" type="password" placeholder="Paste your provider API key..." />
+
+      <div class="btn-row">
+        <button id="saveKeyBtn" class="btn-secondary" type="button">Save Settings</button>
+        <button id="clearKeyBtn" class="btn-danger" type="button">Clear Key</button>
+      </div>
+      <div class="small-note">Tip: When sharing this file, your saved key stays in your browser and is not copied into the file.</div>
+    </div>
+
+    <div class="card">
+      <label for="photoInput">1. Upload Bookshelf Photo</label>
+      <input id="photoInput" type="file" accept="image/*" />
+      <img id="previewImg" class="preview-thumb hidden" alt="Selected bookshelf preview" />
+
+      <label for="subjectInput">2. Narrow Subject to Find</label>
+      <input id="subjectInput" type="text" placeholder="e.g., pruning Japanese maples, tube amp bias, soil pH..." />
+
+      <div class="btn-row" style="align-items:center; margin-bottom:12px;">
+        <select id="savedQueriesSelect" style="margin-bottom:0; flex:1;">
+          <option value="">-- Reuse a saved subject --</option>
+        </select>
+        <button id="deleteQueryBtn" class="btn-ghost" type="button" style="white-space:nowrap;">Delete Item</button>
+        <button id="clearQueriesBtn" class="btn-ghost" type="button" style="white-space:nowrap;">Clear List</button>
+      </div>
+
+      <div class="btn-row">
+        <button id="analyzeBtn" class="btn-primary" type="button">Analyze Bookshelf</button>
+        <button id="demoTestBtn" class="btn-secondary" type="button" style="margin-top:0; width:auto; white-space:nowrap;">Test Demo (No API)</button>
+      </div>
+      <div id="statusMsg" class="status"></div>
+    </div>
+
+    <div id="outputSection" class="hidden">
+      <div class="card">
+        <label>Marked Bookshelf Photo</label>
+        <canvas id="annotatedCanvas"></canvas>
+        <div class="btn-row">
+          <button id="downloadPhotoBtn" class="btn-secondary" type="button">Save Marked Photo (PNG)</button>
+          <button id="printPdfBtn" class="btn-secondary" type="button">Print / Save PDF Report</button>
+        </div>
+        <div class="small-note">Save the annotated PNG (with legend bar) or open the printable PDF report separately.</div>
+      </div>
+
+      <div class="card">
+        <label id="resultsTitle">Matching Books</label>
+        <div id="resultsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="printReport"></div>
+
+  <!-- iPhone/iPad Save-to-Photos Overlay -->
+  <div id="photoSaveOverlay" class="preview-overlay">
+    <div class="preview-toolbar">
+      <strong>Save Marked Photo</strong>
+      <button id="closePhotoOverlayBtn" class="btn-ghost" type="button">Close</button>
+    </div>
+    <div class="preview-tip">
+      <strong>iPhone / iPad:</strong> Press and hold the photo below, then tap <strong>Save to Photos</strong> (or tap <strong>Share / Save</strong> if shown).
+    </div>
+    <button id="sharePhotoBtn" class="btn-primary hidden" type="button" style="margin-bottom:12px;">Share / Save to Photos</button>
+    <img id="photoSaveImg" alt="Marked bookshelf photo" style="width:100%; height:auto; border-radius:10px; border:1px solid var(--border); display:block;" />
+  </div>
+
+  <!-- On-Screen Print Preview Overlay -->
+  <div id="printPreviewOverlay" class="preview-overlay">
+    <div class="preview-toolbar">
+      <strong>Print / PDF Preview</strong>
+      <div class="btn-row">
+        <button id="triggerPrintBtn" class="btn-primary" type="button" style="width:auto; padding:8px 14px;">Print / Save PDF</button>
+        <button id="closePrintPreviewBtn" class="btn-ghost" type="button">Close</button>
+      </div>
+    </div>
+    <div class="preview-tip">
+      Tap <strong>Print / Save PDF</strong> above. On iPhone Print Preview, pinch out with two fingers on the page preview to save it as a PDF.
+    </div>
+    <div id="printPreviewContent" class="report-paper"></div>
+  </div>
+
+  <script>
+    window.addEventListener("error", (e) => {
+      alert("Script error on line " + e.lineno + ": " + e.message);
+    });
+    const COLORS = ["#22c55e", "#38bdf8", "#f59e0b", "#f43f5e", "#a855f7", "#14b8a6", "#eab308"];
+    const PROVIDER_DEFAULTS = {
+      gemini: {
+        model: "gemini-3.8-flash",
+        help: "Get a free key at <strong>aistudio.google.com/apikey</strong> (no credit card required). Active Flash options: <code>gemini-3.8-flash</code> or <code>gemini-3.5-flash-lite</code>."
+      },
+      openai: {
+        model: "gpt-6.1-terra",
+        help: "Get a key at <strong>platform.openai.com/api-keys</strong>. Recommended vision models: <code>gpt-6.1-terra</code> or <code>gpt-6.1-sol</code>."
+      },
+      anthropic: {
+        model: "claude-sonnet-4-5",
+        help: "Get a key at <strong>console.anthropic.com</strong>. Enter any active vision-capable Claude model ID."
+      },
+      custom: {
+        model: "google/gemini-3.8-flash",
+        help: "Works with any OpenAI-compatible chat/completions endpoint (such as <strong>OpenRouter</strong>) that accepts base64 image URLs."
+      }
+    };
+
+    const providerSelect = document.getElementById("providerSelect");
+    const customEndpointWrap = document.getElementById("customEndpointWrap");
+    const customEndpointInput = document.getElementById("customEndpointInput");
+    const modelInput = document.getElementById("modelInput");
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const providerHelp = document.getElementById("providerHelp");
+    const settingsCard = document.getElementById("settingsCard");
+    const toggleSettingsBtn = document.getElementById("toggleSettingsBtn");
+    const saveKeyBtn = document.getElementById("saveKeyBtn");
+    const clearKeyBtn = document.getElementById("clearKeyBtn");
+    const photoInput = document.getElementById("photoInput");
+    const previewImg = document.getElementById("previewImg");
+    const subjectInput = document.getElementById("subjectInput");
+    const savedQueriesSelect = document.getElementById("savedQueriesSelect");
+    const deleteQueryBtn = document.getElementById("deleteQueryBtn");
+    const clearQueriesBtn = document.getElementById("clearQueriesBtn");
+
+    function getSavedQueries() {
+      try { return JSON.parse(localStorage.getItem("bsf_saved_queries") || "[]"); }
+      catch { return []; }
+    }
+
+    function renderSavedQueries() {
+      const queries = getSavedQueries();
+      savedQueriesSelect.innerHTML = `<option value="">-- Reuse a saved subject (${queries.length}) --</option>`;
+      queries.forEach((q) => {
+        const opt = document.createElement("option");
+        opt.value = q;
+        opt.textContent = q;
+        savedQueriesSelect.appendChild(opt);
+      });
+    }
+
+    function saveQueryToHistory(query) {
+      const q = query.trim();
+      if (!q) return;
+      const queries = getSavedQueries().filter((item) => item.toLowerCase() !== q.toLowerCase());
+      queries.unshift(q);
+      localStorage.setItem("bsf_saved_queries", JSON.stringify(queries.slice(0, 25)));
+      renderSavedQueries();
+    }
+
+    savedQueriesSelect.addEventListener("change", () => {
+      if (savedQueriesSelect.value) {
+        subjectInput.value = savedQueriesSelect.value;
+      }
+    });
+
+    deleteQueryBtn.addEventListener("click", () => {
+      const target = savedQueriesSelect.value || subjectInput.value.trim();
+      if (!target) {
+        setStatus("Select a saved subject from the dropdown first to delete it.", true);
+        return;
+      }
+      const queries = getSavedQueries();
+      const updated = queries.filter((item) => item.toLowerCase() !== target.toLowerCase());
+      if (updated.length === queries.length) {
+        setStatus(`"${target}" is not in the saved subjects list.`, true);
+        return;
+      }
+      if (!confirm(`Remove "${target}" from saved subjects?`)) return;
+      localStorage.setItem("bsf_saved_queries", JSON.stringify(updated));
+      if (subjectInput.value.trim().toLowerCase() === target.toLowerCase()) {
+        subjectInput.value = "";
+      }
+      renderSavedQueries();
+      setStatus(`Removed "${target}" from saved subjects.`);
+    });
+
+    clearQueriesBtn.addEventListener("click", () => {
+      if (!confirm("Clear all saved subjects from the dropdown?")) return;
+      localStorage.removeItem("bsf_saved_queries");
+      renderSavedQueries();
+      setStatus("Saved subjects cleared.");
+    });
+
+    renderSavedQueries();
+    const analyzeBtn = document.getElementById("analyzeBtn");
+    const demoTestBtn = document.getElementById("demoTestBtn");
+
+    demoTestBtn.addEventListener("click", () => {
+      if (!currentImageObj) {
+        // Generate a quick sample bookshelf image so you can test even without picking a photo
+        const c = document.createElement("canvas");
+        c.width = 1200;
+        c.height = 900;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#1e293b";
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.fillStyle = "#334155";
+        ctx.fillRect(40, 260, 1120, 20);
+        ctx.fillRect(40, 560, 1120, 20);
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "bold 42px -apple-system, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("DEMO BOOKSHELF (NO API USED)", 600, 150);
+
+        const img = new Image();
+        img.onload = () => {
+          currentImageObj = img;
+          runDemoRender();
+        };
+        img.src = c.toDataURL("image/png");
+      } else {
+        runDemoRender();
+      }
+    });
+
+    function runDemoRender() {
+      if (!subjectInput.value.trim()) {
+        subjectInput.value = "pruning Japanese maples";
+      }
+      const demoParsed = {
+        total_books_spotted: 48,
+        books_evaluated: 42,
+        books_unreadable: 6,
+        matches: [
+          {
+            title: "Japanese Maples: The Complete Guide",
+            author: "J. D. Vertrees",
+            relevance: "Covers seasonal pruning timing, shaping thin lower branches, and avoiding stress near neighboring shrubs.",
+            page_numbers: "pp. 44-52 (approx.)",
+            confidence: "estimated",
+            box_2d: [300, 120, 555, 220]
+          },
+          {
+            title: "The Pruning Book",
+            author: "Lee Reich",
+            relevance: "Explains selective thinning cuts for ornamental trees including maples and weeping conifers.",
+            page_numbers: "Chapter 6 — verify in index",
+            confidence: "check_index",
+            box_2d: [310, 420, 555, 530]
+          },
+          {
+            title: "Essential Ornamental Tree Care",
+            author: "Sample Test Author",
+            relevance: "Demo entry #3 to verify Page 2 card formatting and page breaks.",
+            page_numbers: "pp. 108-115 (demo)",
+            confidence: "verified",
+            box_2d: [600, 680, 845, 790]
+          }
+        ]
+      };
+      renderResults(demoParsed);
+      setStatus("Demo results loaded (no API call or data used). Ready to test Save Photo & Print / PDF.");
+    }
+    const statusMsg = document.getElementById("statusMsg");
+    const outputSection = document.getElementById("outputSection");
+    const annotatedCanvas = document.getElementById("annotatedCanvas");
+    const downloadPhotoBtn = document.getElementById("downloadPhotoBtn");
+    const printPdfBtn = document.getElementById("printPdfBtn");
+    const resultsTitle = document.getElementById("resultsTitle");
+    const resultsList = document.getElementById("resultsList");
+
+    const toggleNotesBtn = document.getElementById("toggleNotesBtn");
+    const notesCard = document.getElementById("notesCard");
+    const notesInput = document.getElementById("notesInput");
+    const saveNotesBtn = document.getElementById("saveNotesBtn");
+    const clearNotesBtn = document.getElementById("clearNotesBtn");
+    const notesStamp = document.getElementById("notesStamp");
+
+    let currentImageObj = null;
+    let lastParsedResult = null;
+    let lastSubject = "";
+
+    function setStatus(msg, isError = false) {
+      statusMsg.textContent = msg;
+      statusMsg.className = "status" + (isError ? " error" : "");
+    }
+
+    // Notes logic
+    notesInput.value = localStorage.getItem("bsf_app_notes") || "";
+    const savedStamp = localStorage.getItem("bsf_app_notes_time");
+    if (savedStamp) notesStamp.textContent = "Last saved: " + savedStamp;
+
+    toggleNotesBtn.addEventListener("click", () => notesCard.classList.toggle("hidden"));
+
+    saveNotesBtn.addEventListener("click", () => {
+      const now = new Date().toLocaleString();
+      localStorage.setItem("bsf_app_notes", notesInput.value);
+      localStorage.setItem("bsf_app_notes_time", now);
+      notesStamp.textContent = "Last saved: " + now;
+      setStatus("Notes saved on this device.");
+    });
+
+    clearNotesBtn.addEventListener("click", () => {
+      if (!confirm("Are you sure you want to clear all saved notes?")) return;
+      notesInput.value = "";
+      localStorage.removeItem("bsf_app_notes");
+      localStorage.removeItem("bsf_app_notes_time");
+      notesStamp.textContent = "Not saved yet.";
+      setStatus("Notes cleared.");
+    });
+
+    // Settings logic
+    function applyProviderUI(provider, keepModel = false) {
+      const cfg = PROVIDER_DEFAULTS[provider] || PROVIDER_DEFAULTS.gemini;
+      providerHelp.innerHTML = cfg.help;
+      customEndpointWrap.classList.toggle("hidden", provider !== "custom");
+      if (!keepModel) modelInput.value = cfg.model;
+    }
+
+    const savedProvider = localStorage.getItem("bsf_provider") || "gemini";
+    providerSelect.value = savedProvider;
+    customEndpointInput.value = localStorage.getItem("bsf_custom_endpoint") || "https://openrouter.ai/api/v1/chat/completions";
+    modelInput.value = localStorage.getItem("bsf_model") || PROVIDER_DEFAULTS[savedProvider].model;
+    apiKeyInput.value = localStorage.getItem("bsf_api_key") || "";
+    applyProviderUI(savedProvider, true);
+    if (!apiKeyInput.value) settingsCard.classList.remove("hidden");
+
+    providerSelect.addEventListener("change", () => applyProviderUI(providerSelect.value, false));
+    toggleSettingsBtn.addEventListener("click", () => settingsCard.classList.toggle("hidden"));
+
+    saveKeyBtn.addEventListener("click", () => {
+      localStorage.setItem("bsf_provider", providerSelect.value);
+      localStorage.setItem("bsf_custom_endpoint", customEndpointInput.value.trim());
+      localStorage.setItem("bsf_model", modelInput.value.trim());
+      localStorage.setItem("bsf_api_key", apiKeyInput.value.trim());
+      settingsCard.classList.add("hidden");
+      setStatus(`Settings saved locally (${providerSelect.value} / ${modelInput.value.trim()}).`);
+    });
+
+    clearKeyBtn.addEventListener("click", () => {
+      localStorage.removeItem("bsf_api_key");
+      apiKeyInput.value = "";
+      setStatus("Saved API key cleared from this device.");
+    });
+
+    // Bulletproof photo loader
+    photoInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) {
+        setStatus("No photo selected.", true);
+        return;
+      }
+
+      setStatus(`Loading "${file.name}"...`);
+
+      const reader = new FileReader();
+      reader.onerror = () => {
+        setStatus(`Could not read "${file.name}". Try a JPG or PNG photo.`, true);
+      };
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onerror = () => {
+          previewImg.classList.add("hidden");
+          currentImageObj = null;
+          setStatus(`This browser cannot open "${file.name}". If it is an iPhone .HEIC photo on Windows, convert it to .JPG or .PNG first.`, true);
+        };
+        img.onload = () => {
+          currentImageObj = img;
+          previewImg.src = ev.target.result;
+          previewImg.classList.remove("hidden");
+          outputSection.classList.add("hidden");
+          setStatus(`Photo loaded (${img.naturalWidth}×${img.naturalHeight}). Enter a narrow subject and tap Analyze Bookshelf.`);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function imageToResizedBase64(img, maxDim = 1600) {
+      const c = document.createElement("canvas");
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        const scale = maxDim / Math.max(width, height);
+        width = Math.round(width * scale);
+        height = Math.round(height * scale);
+      }
+      c.width = width;
+      c.height = height;
+      c.getContext("2d").drawImage(img, 0, 0, width, height);
+      return c.toDataURL("image/jpeg", 0.85).split(",")[1];
+    }
+
+    function buildPrompt(subject) {
+      return `You are analyzing a photo of a bookshelf to find books that address this narrow subject:
+"${subject}"
+
+Instructions:
+1. Carefully read the visible book spines in the photo.
+2. Identify EVERY book that likely covers the narrow subject to some meaningful degree.
+3. For each matching book, return its bounding box on the image using normalized coordinates [ymin, xmin, ymax, xmax] on a 0 to 1000 scale.
+4. For page_numbers, provide known page numbers or chapter/section estimates ONLY if reasonably known. Do NOT invent exact fake page numbers. If unsure of the exact edition's page numbers, set confidence to "check_index" and suggest what index term or chapter to look up.
+
+Return ONLY valid JSON (no markdown fences, no extra prose) matching this schema:
+{
+  "total_books_spotted": number,
+  "books_evaluated": number,
+  "books_unreadable": number,
+  "matches": [
+    {
+      "title": "string",
+      "author": "string",
+      "relevance": "1-2 sentences explaining how it addresses the subject",
+      "page_numbers": "e.g., pp. 112-118 (approx.) OR Chapter 4 — verify in index",
+      "confidence": "verified" | "estimated" | "check_index",
+      "box_2d": [ymin, xmin, ymax, xmax]
+    }
+  ]
+}`;
+    }
+
+    function extractJson(text) {
+      const cleaned = text.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+      try { return JSON.parse(cleaned); } catch {}
+      const start = cleaned.indexOf("{");
+      const end = cleaned.lastIndexOf("}");
+      if (start !== -1 && end > start) return JSON.parse(cleaned.slice(start, end + 1));
+      throw new Error("Could not parse JSON from model response.");
+    }
+
+    async function callProvider(provider, model, apiKey, endpoint, base64Img, promptText) {
+      if (provider === "gemini") {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const resp = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: promptText }, { inlineData: { mimeType: "image/jpeg", data: base64Img } }] }],
+            generationConfig: { temperature: 0.2, responseMimeType: "application/json" }
+          })
+        });
+        if (!resp.ok) throw new Error(`Gemini error (${resp.status}): ${(await resp.text()).slice(0, 200)}`);
+        const data = await resp.json();
+        return data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      }
+
+      if (provider === "anthropic") {
+        const resp = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-api-key": apiKey,
+            "anthropic-version": "2023-06-01",
+            "anthropic-dangerous-direct-browser-access": "true"
+          },
+          body: JSON.stringify({
+            model,
+            max_tokens: 2048,
+            temperature: 0.2,
+            messages: [{
+              role: "user",
+              content: [
+                { type: "image", source: { type: "base64", media_type: "image/jpeg", data: base64Img } },
+                { type: "text", text: promptText }
+              ]
+            }]
+          })
+        });
+        if (!resp.ok) throw new Error(`Anthropic error (${resp.status}): ${(await resp.text()).slice(0, 200)}`);
+        const data = await resp.json();
+        return data?.content?.[0]?.text || "";
+      }
+
+      const url = provider === "openai"
+        ? "https://api.openai.com/v1/chat/completions"
+        : endpoint;
+      if (!url) throw new Error("Please enter a valid custom API endpoint URL.");
+      const resp = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0.2,
+          messages: [{
+            role: "user",
+            content: [
+              { type: "text", text: promptText },
+              { type: "image_url", image_url: { url: `data:image/jpeg;base64,${base64Img}` } }
+            ]
+          }]
+        })
+      });
+      if (!resp.ok) throw new Error(`API error (${resp.status}): ${(await resp.text()).slice(0, 200)}`);
+      const data = await resp.json();
+      return data?.choices?.[0]?.message?.content || "";
+    }
+
+    analyzeBtn.addEventListener("click", async () => {
+      const provider = providerSelect.value;
+      const model = modelInput.value.trim();
+      const apiKey = (apiKeyInput.value || localStorage.getItem("bsf_api_key") || "").trim();
+      const endpoint = customEndpointInput.value.trim();
+      const subject = subjectInput.value.trim();
+
+      if (!apiKey) {
+        settingsCard.classList.remove("hidden");
+        setStatus("Please enter and save your API key first.", true);
+        return;
+      }
+      if (!model) {
+        settingsCard.classList.remove("hidden");
+        setStatus("Please enter a Model ID.", true);
+        return;
+      }
+      if (!currentImageObj) return setStatus("Please upload a bookshelf photo first.", true);
+      if (!subject) return setStatus("Please enter a narrow subject to search for.", true);
+
+      saveQueryToHistory(subject);
+      analyzeBtn.disabled = true;
+      setStatus(`Analyzing with ${provider} (${model}) for "${subject}"...`);
+
+      try {
+        try {
+        const base64Img = imageToResizedBase64(currentImageObj, 1600);
+        const rawText = await callProvider(provider, model, apiKey, endpoint, base64Img, buildPrompt(subject));
+        if (!rawText) throw new Error("Empty response returned from API.");
+        const parsed = extractJson(rawText);
+        renderResults(parsed);
+        subjectInput.value = "";
+        savedQueriesSelect.value = "";
+        const uNum = Number(parsed.books_unreadable) || 0;
+        const rTot = Number(parsed.total_books_spotted) || 0;
+        const rEval = Number(parsed.books_evaluated) || 0;
+        const tNum = Math.max(rTot, rEval);
+        const cNum = Math.max(0, tNum - uNum);
+        setStatus(`Done! Found ${(parsed.matches || []).length} match(es) — Total on Shelf: ~${tNum} (${cNum} checked, ${uNum} too blurry/skipped).`);
+      } catch (err) {
+        console.error(err);
+        setStatus(err.message || "Something went wrong analyzing the photo.", true);
+      } finally {
+        analyzeBtn.disabled = false;
+      }
+      } catch (err) {
+        console.error(err);
+        setStatus(err.message || "Something went wrong analyzing the photo.", true);
+      } finally {
+        analyzeBtn.disabled = false;
+      }
+    });
+
+    function renderResults(parsed) {
+      lastParsedResult = parsed;
+      lastSubject = subjectInput.value.trim() || "bookshelf";
+
+      const matches = Array.isArray(parsed.matches) ? parsed.matches : [];
+      drawAnnotatedCanvas(currentImageObj, matches);
+
+      const unreadableNum = Number(parsed.books_unreadable) || 0;
+      const rawTotal = Number(parsed.total_books_spotted) || 0;
+      const rawEval = Number(parsed.books_evaluated) || 0;
+
+      // Make sure the numbers always add up cleanly
+      const totalNum = Math.max(rawTotal, rawEval);
+      const checkedNum = Math.max(0, totalNum - unreadableNum);
+
+      resultsTitle.textContent = `Matching Books: ${matches.length}  |  Total on Shelf: ~${totalNum} (${checkedNum} checked, ${unreadableNum} too blurry/skipped)`;
+      resultsList.innerHTML = "";
+
+      if (matches.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "result-item";
+        empty.textContent = "No matching books found for that subject on this shelf. Try broadening the subject slightly or taking a closer, brighter photo of the spines.";
+        resultsList.appendChild(empty);
+      } else {
+        matches.forEach((m, idx) => {
+          const color = COLORS[idx % COLORS.length];
+          const conf = (m.confidence || "check_index").toLowerCase();
+          const confLabel = conf === "verified" ? "Verified Pages" : conf === "estimated" ? "Estimated Pages/Section" : "Check Index for Exact Pages";
+
+          const item = document.createElement("div");
+          item.className = "result-item";
+
+          const header = document.createElement("div");
+          header.className = "result-header";
+
+          const badge = document.createElement("div");
+          badge.className = "badge-num";
+          badge.style.background = color;
+          badge.textContent = String(idx + 1);
+
+          const info = document.createElement("div");
+          const titleEl = document.createElement("p");
+          titleEl.className = "book-title";
+          titleEl.textContent = m.title || "Untitled";
+
+          const authorEl = document.createElement("p");
+          authorEl.className = "book-author";
+          authorEl.textContent = m.author || "Unknown author";
+
+          info.appendChild(titleEl);
+          info.appendChild(authorEl);
+          header.appendChild(badge);
+          header.appendChild(info);
+
+          const pill = document.createElement("div");
+          pill.className = `pill ${conf}`;
+          pill.textContent = confLabel;
+
+          const pagesEl = document.createElement("div");
+          pagesEl.innerHTML = "<strong>Pages / Section:</strong> ";
+          pagesEl.appendChild(document.createTextNode(m.page_numbers || "Check index"));
+
+          const relEl = document.createElement("div");
+          relEl.style.marginTop = "4px";
+          relEl.style.color = "#cbd5e1";
+          relEl.textContent = m.relevance || "";
+
+          item.appendChild(header);
+          item.appendChild(pill);
+          item.appendChild(pagesEl);
+          item.appendChild(relEl);
+          resultsList.appendChild(item);
+        });
+      }
+
+      outputSection.classList.remove("hidden");
+      outputSection.scrollIntoView({ behavior: "smooth" });
+    }
+
+    function drawAnnotatedCanvas(img, matches) {
+      const w = img.naturalWidth;
+      const h = img.naturalHeight;
+
+      const pad = Math.round(w * 0.03);
+      const fontSize = Math.max(18, Math.round(w * 0.028));
+      const rowHeight = Math.round(fontSize * 1.7);
+      const headerHeight = Math.round(fontSize * 2.2);
+      const legendHeight = matches.length > 0
+        ? pad * 2 + headerHeight + matches.length * rowHeight
+        : 0;
+
+      annotatedCanvas.width = w;
+      annotatedCanvas.height = h + legendHeight;
+
+      const ctx = annotatedCanvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, w, h);
+
+      const lineWidth = Math.max(4, Math.round(Math.min(w, h) * 0.008));
+      const badgeRadius = Math.max(18, Math.round(Math.min(w, h) * 0.025));
+
+      matches.forEach((m, idx) => {
+        if (!Array.isArray(m.box_2d) || m.box_2d.length !== 4) return;
+        const [ymin, xmin, ymax, xmax] = m.box_2d;
+        const color = COLORS[idx % COLORS.length];
+        const x = (xmin / 1000) * w;
+        const y = (ymin / 1000) * h;
+        const bw = ((xmax - xmin) / 1000) * w;
+        const bh = ((ymax - ymin) / 1000) * h;
+
+        ctx.fillStyle = color + "28";
+        ctx.fillRect(x, y, bw, bh);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineWidth;
+        ctx.strokeRect(x, y, bw, bh);
+
+        const cx = Math.min(w - badgeRadius, Math.max(badgeRadius, x + bw / 2));
+        const cy = Math.min(h - badgeRadius, Math.max(badgeRadius, y + badgeRadius));
+        ctx.beginPath();
+        ctx.arc(cx, cy, badgeRadius, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.lineWidth = Math.max(2, lineWidth / 2);
+        ctx.strokeStyle = "#020617";
+        ctx.stroke();
+
+        ctx.fillStyle = "#020617";
+        ctx.font = `800 ${Math.round(badgeRadius * 1.1)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(idx + 1), cx, cy + 1);
+      });
+
+      if (matches.length > 0) {
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(0, h, w, legendHeight);
+
+        ctx.fillStyle = "#334155";
+        ctx.fillRect(0, h, w, Math.max(2, Math.round(h * 0.003)));
+
+        const subjectLabel = subjectInput.value.trim() || "Bookshelf";
+        ctx.fillStyle = "#38bdf8";
+        ctx.font = `700 ${Math.round(fontSize * 1.05)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(`Matches for: ${subjectLabel}`, pad, h + pad + headerHeight * 0.45);
+
+        const r = Math.round(fontSize * 0.58);
+        matches.forEach((m, idx) => {
+          const color = COLORS[idx % COLORS.length];
+          const rowY = h + pad + headerHeight + idx * rowHeight + rowHeight * 0.45;
+
+          ctx.beginPath();
+          ctx.arc(pad + r, rowY, r, 0, Math.PI * 2);
+          ctx.fillStyle = color;
+          ctx.fill();
+
+          ctx.fillStyle = "#020617";
+          ctx.font = `800 ${Math.round(fontSize * 0.78)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(String(idx + 1), pad + r, rowY + 1);
+
+          const authorPart = (m.author && m.author.toLowerCase() !== "unknown author")
+            ? ` — ${m.author}`
+            : "";
+          const titleText = `${m.title || "Untitled"}${authorPart}`;
+          ctx.fillStyle = "#f8fafc";
+          ctx.font = `600 ${fontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          const textX = pad + r * 2 + Math.round(fontSize * 0.55);
+          const maxTextW = Math.max(100, w - textX - pad);
+          ctx.fillText(titleText, textX, rowY, maxTextW);
+        });
+      }
+    }
+
+    // Button 1: Save Marked Photo (PNG)
+    const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+    const photoSaveOverlay = document.getElementById("photoSaveOverlay");
+    const photoSaveImg = document.getElementById("photoSaveImg");
+    const sharePhotoBtn = document.getElementById("sharePhotoBtn");
+    const closePhotoOverlayBtn = document.getElementById("closePhotoOverlayBtn");
+
+    const printPreviewOverlay = document.getElementById("printPreviewOverlay");
+    const printPreviewContent = document.getElementById("printPreviewContent");
+    const triggerPrintBtn = document.getElementById("triggerPrintBtn");
+    const closePrintPreviewBtn = document.getElementById("closePrintPreviewBtn");
+
+    let currentShareFile = null;
+
+    closePhotoOverlayBtn.addEventListener("click", () => {
+      photoSaveOverlay.classList.remove("show");
+    });
+
+    closePrintPreviewBtn.addEventListener("click", () => {
+      printPreviewOverlay.classList.remove("show");
+    });
+
+    triggerPrintBtn.addEventListener("click", () => {
+      window.print();
+    });
+
+    sharePhotoBtn.addEventListener("click", async () => {
+      if (!currentShareFile || !navigator.share) return;
+      try {
+        await navigator.share({ files: [currentShareFile], title: "Marked Bookshelf Photo" });
+      } catch (err) {
+        if (err && err.name !== "AbortError") {
+          setStatus("Press and hold the image to save it to Photos.", true);
+        }
+      }
+    });
+
+    // Button 1: Save Marked Photo (PNG)
+    // Button 1: Save Marked Photo (PNG) — asks permission, then sends to iOS Share/Save Image (or downloads on Windows)
+    // Button 1: Save Marked Photo (PNG) — iOS opens press-and-hold Save to Photos image; Windows downloads PNG
+    downloadPhotoBtn.addEventListener("click", () => {
+      const subjectText = lastSubject || subjectInput.value.trim() || "bookshelf";
+      const slug = subjectText.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 32);
+      const imgData = annotatedCanvas.toDataURL("image/png");
+
+      if (isIOS) {
+        photoSaveImg.src = imgData;
+        sharePhotoBtn.classList.add("hidden");
+        photoSaveOverlay.classList.add("show");
+        setStatus("Press and hold the photo, then tap Save to Photos.");
+        return;
+      }
+
+      const imgLink = document.createElement("a");
+      imgLink.download = `marked-${slug}.png`;
+      imgLink.href = imgData;
+      document.body.appendChild(imgLink);
+      imgLink.click();
+      document.body.removeChild(imgLink);
+      setStatus(`Saved marked-${slug}.png`);
+    });
+
+    // Button 2: Go straight to Print Preview (print or save as PDF from there)
+    printPdfBtn.addEventListener("click", () => {
+      if (!lastParsedResult) {
+        setStatus("Analyze a bookshelf photo first to generate the PDF report.", true);
+        return;
+      }
+
+      const subjectText = lastSubject || subjectInput.value.trim() || "bookshelf";
+      const imgData = annotatedCanvas.toDataURL("image/jpeg", 0.85);
+      const matches = Array.isArray(lastParsedResult.matches) ? lastParsedResult.matches : [];
+      const unreadableNum = Number(lastParsedResult.books_unreadable) || 0;
+      const rawTotal = Number(lastParsedResult.total_books_spotted) || 0;
+      const rawEval = Number(lastParsedResult.books_evaluated) || 0;
+      const totalNum = Math.max(rawTotal, rawEval);
+      const checkedNum = Math.max(0, totalNum - unreadableNum);
+
+      const esc = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+      const rowsHtml = matches.map((m, idx) => `
+        <div class="print-item">
+          <div style="font-size:15px; font-weight:700;">#${idx + 1}: ${esc(m.title || "Untitled")}</div>
+          <div style="font-size:13px; color:#475569; margin-bottom:4px;">${esc(m.author || "Unknown author")}</div>
+          <div style="font-size:13px;"><strong>Pages / Section:</strong> ${esc(m.page_numbers || "Check index")}</div>
+          <div style="font-size:13px; margin-top:3px;">${esc(m.relevance || "")}</div>
+        </div>
+      `).join("");
+
+      const reportHtml = `
+        <h1>Bookshelf Subject Finder Report</h1>
+        <div class="print-meta">
+          <strong>Subject:</strong> ${esc(subjectText)}<br />
+          <strong>Date:</strong> ${new Date().toLocaleString()}<br />
+          <strong>Total on Shelf:</strong> ~${totalNum} (${checkedNum} checked, ${unreadableNum} too blurry/skipped) &nbsp;|&nbsp; <strong>Matches Found:</strong> ${matches.length}
+        </div>
+        <img src="${imgData}" alt="Marked bookshelf photo" />
+        <div class="print-books-start">
+          ${rowsHtml}
+        </div>
+      `;
+
+      document.getElementById("printReport").innerHTML = reportHtml;
+      window.print();
+    });
+  </script>
+</body>
+</html>

@@ -376,10 +376,7 @@
         <button id="clearQueriesBtn" class="btn-ghost" type="button" style="white-space:nowrap;">Clear List</button>
       </div>
 
-      <div class="btn-row">
-        <button id="analyzeBtn" class="btn-primary" type="button">Analyze Bookshelf</button>
-        <button id="demoTestBtn" class="btn-secondary" type="button" style="margin-top:0; width:auto; white-space:nowrap;">Test Demo (No API)</button>
-      </div>
+      <button id="analyzeBtn" class="btn-primary" type="button">Analyze Bookshelf</button>
       <div id="statusMsg" class="status"></div>
     </div>
 
@@ -533,74 +530,6 @@
 
     renderSavedQueries();
     const analyzeBtn = document.getElementById("analyzeBtn");
-    const demoTestBtn = document.getElementById("demoTestBtn");
-
-    demoTestBtn.addEventListener("click", () => {
-      if (!currentImageObj) {
-        // Generate a quick sample bookshelf image so you can test even without picking a photo
-        const c = document.createElement("canvas");
-        c.width = 1200;
-        c.height = 900;
-        const ctx = c.getContext("2d");
-        ctx.fillStyle = "#1e293b";
-        ctx.fillRect(0, 0, c.width, c.height);
-        ctx.fillStyle = "#334155";
-        ctx.fillRect(40, 260, 1120, 20);
-        ctx.fillRect(40, 560, 1120, 20);
-        ctx.fillStyle = "#94a3b8";
-        ctx.font = "bold 42px -apple-system, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText("DEMO BOOKSHELF (NO API USED)", 600, 150);
-
-        const img = new Image();
-        img.onload = () => {
-          currentImageObj = img;
-          runDemoRender();
-        };
-        img.src = c.toDataURL("image/png");
-      } else {
-        runDemoRender();
-      }
-    });
-
-    function runDemoRender() {
-      if (!subjectInput.value.trim()) {
-        subjectInput.value = "pruning Japanese maples";
-      }
-      const demoParsed = {
-        total_books_spotted: 48,
-        books_evaluated: 42,
-        books_unreadable: 6,
-        matches: [
-          {
-            title: "Japanese Maples: The Complete Guide",
-            author: "J. D. Vertrees",
-            relevance: "Covers seasonal pruning timing, shaping thin lower branches, and avoiding stress near neighboring shrubs.",
-            page_numbers: "pp. 44-52 (approx.)",
-            confidence: "estimated",
-            box_2d: [300, 120, 555, 220]
-          },
-          {
-            title: "The Pruning Book",
-            author: "Lee Reich",
-            relevance: "Explains selective thinning cuts for ornamental trees including maples and weeping conifers.",
-            page_numbers: "Chapter 6 — verify in index",
-            confidence: "check_index",
-            box_2d: [310, 420, 555, 530]
-          },
-          {
-            title: "Essential Ornamental Tree Care",
-            author: "Sample Test Author",
-            relevance: "Demo entry #3 to verify Page 2 card formatting and page breaks.",
-            page_numbers: "pp. 108-115 (demo)",
-            confidence: "verified",
-            box_2d: [600, 680, 845, 790]
-          }
-        ]
-      };
-      renderResults(demoParsed);
-      setStatus("Demo results loaded (no API call or data used). Ready to test Save Photo & Print / PDF.");
-    }
     const statusMsg = document.getElementById("statusMsg");
     const outputSection = document.getElementById("outputSection");
     const annotatedCanvas = document.getElementById("annotatedCanvas");

@@ -377,6 +377,7 @@
       </div>
 
       <button id="analyzeBtn" class="btn-primary" type="button">Analyze Bookshelf</button>
+      <button id="demoTestBtn" class="btn-secondary hidden" type="button">Test Save / Print (No API)</button>
       <div id="statusMsg" class="status"></div>
     </div>
 
@@ -530,6 +531,72 @@
 
     renderSavedQueries();
     const analyzeBtn = document.getElementById("analyzeBtn");
+    const demoTestBtn = document.getElementById("demoTestBtn");
+
+    demoTestBtn.addEventListener("click", () => {
+      const mockResults = {
+        total_books_spotted: 12,
+        books_evaluated: 10,
+        books_unreadable: 2,
+        matches: [
+          {
+            title: "Japanese Maples: The Complete Guide",
+            author: "J. D. Vertrees",
+            relevance: "Covers seasonal pruning techniques, shaping, and cultivar-specific care.",
+            page_numbers: "pp. 44–52 (approx.)",
+            confidence: "estimated",
+            box_2d: [120, 80, 860, 220]
+          },
+          {
+            title: "Pruning & Training",
+            author: "Christopher Brickell",
+            relevance: "Illustrated step-by-step guide to thinning cuts on ornamental maples.",
+            page_numbers: "Chapter 6 — verify in index",
+            confidence: "check_index",
+            box_2d: [140, 380, 850, 520]
+          },
+          {
+            title: "The Well-Tended Perennial Garden",
+            author: "Tracy DiSabato-Aust",
+            relevance: "Companion maintenance tips for surrounding beds and root zones.",
+            page_numbers: "pp. 108–115",
+            confidence: "verified",
+            box_2d: [110, 690, 870, 840]
+          }
+        ]
+      };
+
+      const finishMock = () => {
+        if (!subjectInput.value.trim()) subjectInput.value = "pruning Japanese maples";
+        renderResults(mockResults);
+        setStatus("Mock test loaded (0 API calls, 0 data used). Ready to test Save & Print.");
+      };
+
+      if (currentImageObj) {
+        finishMock();
+        return;
+      }
+
+      // Generate a lightweight placeholder bookshelf if no photo is uploaded
+      const c = document.createElement("canvas");
+      c.width = 1000;
+      c.height = 600;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(0, 520, c.width, 80);
+      for (let x = 60; x < 920; x += 68) {
+        ctx.fillStyle = x % 136 === 0 ? "#475569" : "#64748b";
+        ctx.fillRect(x, 80, 56, 440);
+      }
+      const placeholderImg = new Image();
+      placeholderImg.onload = () => {
+        currentImageObj = placeholderImg;
+        finishMock();
+      };
+      placeholderImg.src = c.toDataURL("image/png");
+    });
     const statusMsg = document.getElementById("statusMsg");
     const outputSection = document.getElementById("outputSection");
     const annotatedCanvas = document.getElementById("annotatedCanvas");

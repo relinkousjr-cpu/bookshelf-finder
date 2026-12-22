@@ -777,7 +777,11 @@
       setStatus("Notes cleared.");
     });
 
-    customEndpointWrap.classList.toggle("hidden", provider !== "custom");
+    // Settings logic
+    function applyProviderUI(provider, keepModel = false) {
+      const cfg = PROVIDER_DEFAULTS[provider] || PROVIDER_DEFAULTS.gemini;
+      providerHelp.innerHTML = cfg.help;
+      customEndpointWrap.classList.toggle("hidden", provider !== "custom");
 
       const currentVal = keepModel ? (localStorage.getItem("bsf_model") || modelInput.value) : cfg.model;
       modelInput.innerHTML = "";

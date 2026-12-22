@@ -133,6 +133,33 @@
 
     .hidden { display: none; }
 
+    .loading-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: #0b1220;
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      font-size: 0.9rem;
+      color: var(--accent);
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 3px solid rgba(56, 189, 248, 0.25);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
     .status { font-size: 0.92rem; color: var(--muted); margin-top: 10px; min-height: 20px; }
     .status.error { color: #f87171; }
 
@@ -281,18 +308,19 @@
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         color: #0f172a;
       }
-      #printReport h1 { font-size: 20px; margin: 0 0 6px 0; color: #0f172a; }
-      #printReport .print-meta { font-size: 13px; color: #475569; margin-bottom: 12px; }
+      #printReport h1 { font-size: 18px; margin: 0 0 4px 0; color: #0f172a; }
+      #printReport .print-meta { font-size: 12px; color: #475569; margin-bottom: 8px; }
       #printReport img {
         max-width: 100%;
-        max-height: 7.5in;
+        max-height: 6.5in;
         width: auto;
         height: auto;
         display: block;
-        margin: 0 auto 14px auto;
+        margin: 0 auto;
         border: 1px solid #cbd5e1;
         border-radius: 8px;
         page-break-inside: avoid;
+        break-inside: avoid;
       }
       #printReport .print-books-start {
         page-break-before: always;
@@ -378,6 +406,10 @@
 
       <button id="analyzeBtn" class="btn-primary" type="button">Analyze Bookshelf</button>
       <button id="demoTestBtn" class="btn-secondary" type="button">Test Save / Print (No API)</button>
+      <div id="loadingBar" class="loading-bar hidden">
+        <div class="spinner"></div>
+        <span>Analyzing bookshelf… please keep this screen open.</span>
+      </div>
 
 
       <div id="statusMsg" class="status"></div>
@@ -600,6 +632,36 @@
       placeholderImg.src = c.toDataURL("image/png");
     });
     const statusMsg = document.getElementById("statusMsg");
+    const loadingBar = document.getElementById("loadingBar");
+
+    let audioCtx = null;
+    let reminderChimeTimer = null;
+
+    function unlockAudio() {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    }
+
+    function playChime() {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const notes = [523.25, 659.25]; // C5 then E5
+      notes.forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now + i * 0.16);
+        gain.gain.setValueAtTime(0.001, now + i * 0.16);
+        gain.gain.exponentialRampToValueAtTime(0.25, now + i * 0.16 + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.16 + 0.45);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + i * 0.16);
+        osc.stop(now + i * 0.16 + 0.48);
+      });
+    }
     const outputSection = document.getElementById("outputSection");
     const annotatedCanvas = document.getElementById("annotatedCanvas");
     const downloadPhotoBtn = document.getElementById("downloadPhotoBtn");
@@ -856,11 +918,16 @@ Return ONLY valid JSON (no markdown fences, no extra prose) matching this schema
       if (!subject) return setStatus("Please enter a narrow subject to search for.", true);
 
       saveQueryToHistory(subject);
+      unlockAudio();
+      if (reminderChimeTimer) {
+        clearTimeout(reminderChimeTimer);
+        reminderChimeTimer = null;
+      }
       analyzeBtn.disabled = true;
+      loadingBar.classList.remove("hidden");
       setStatus(`Analyzing with ${provider} (${model}) for "${subject}"...`);
 
       try {
-        try {
         const base64Img = imageToResizedBase64(currentImageObj, 1600);
         const rawText = await callProvider(provider, model, apiKey, endpoint, base64Img, buildPrompt(subject));
         if (!rawText) throw new Error("Empty response returned from API.");
@@ -874,17 +941,18 @@ Return ONLY valid JSON (no markdown fences, no extra prose) matching this schema
         const tNum = Math.max(rTot, rEval);
         const cNum = Math.max(0, tNum - uNum);
         setStatus(`Done! Found ${(parsed.matches || []).length} match(es) — Total on Shelf: ~${tNum} (${cNum} checked, ${uNum} too blurry/skipped).`);
+
+        playChime();
+        reminderChimeTimer = setTimeout(() => {
+          playChime();
+          reminderChimeTimer = null;
+        }, 120000);
       } catch (err) {
         console.error(err);
         setStatus(err.message || "Something went wrong analyzing the photo.", true);
       } finally {
         analyzeBtn.disabled = false;
-      }
-      } catch (err) {
-        console.error(err);
-        setStatus(err.message || "Something went wrong analyzing the photo.", true);
-      } finally {
-        analyzeBtn.disabled = false;
+        loadingBar.classList.add("hidden");
       }
     });
 

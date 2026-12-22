@@ -346,7 +346,8 @@
   <div class="app">
     <header>
       <h1>Bookshelf Subject Finder</h1>
-      <div class="btn-row">
+      <div class="btn-row" style="align-items:center;">
+        <button id="helpBtn" class="btn-ghost" type="button" title="Instructions" aria-label="Instructions" style="width:32px; height:32px; padding:0; border-radius:999px; font-weight:700; display:grid; place-items:center;">?</button>
         <button id="toggleNotesBtn" class="btn-ghost" type="button">Notes</button>
         <button id="toggleSettingsBtn" class="btn-ghost" type="button">API Settings</button>
       </div>
@@ -458,6 +459,45 @@
     </div>
     <button id="sharePhotoBtn" class="btn-primary hidden" type="button" style="margin-bottom:12px;">Share / Save to Photos</button>
     <img id="photoSaveImg" alt="Marked bookshelf photo" style="width:100%; height:auto; border-radius:10px; border:1px solid var(--border); display:block;" />
+  </div>
+
+  <!-- Quick Start Instructions Overlay -->
+  <div id="helpOverlay" class="preview-overlay">
+    <div class="preview-toolbar">
+      <strong>Quick Start &amp; Instructions</strong>
+      <div class="btn-row">
+        <button id="printHelpBtn" class="btn-primary" type="button" style="width:auto; padding:8px 14px;">Print Instructions</button>
+        <button id="closeHelpBtn" class="btn-ghost" type="button">Close</button>
+      </div>
+    </div>
+    <div id="helpPrintableArea" class="report-paper">
+      <h1>Bookshelf Subject Finder — Quick Guide</h1>
+      <p style="font-size:13px; color:#475569; margin-top:0;">Open this app in <strong>Safari</strong> on iPhone (tap <strong>Share → Add to Home Screen</strong> to install like an app).</p>
+      <div class="print-item">
+        <strong>1. API Settings (Top Right)</strong><br />
+        Choose your <strong>AI Provider</strong>, matching <strong>Model ID</strong>, and paste your <strong>API Key</strong>. All three must match (e.g., Google Gemini + <code>gemini-3.5-flash-lite</code> + Google AI Studio key). Keys are saved privately on this device only.
+      </div>
+      <div class="print-item">
+        <strong>2. Notes (Top Right)</strong><br />
+        Optional scratchpad saved on your device for ideas or reminders.
+      </div>
+      <div class="print-item">
+        <strong>3. Upload Bookshelf Photo</strong><br />
+        Tap <strong>Choose File</strong> to take a photo or pick one from your Photos library. Keep spines clear, straight, and well lit.
+      </div>
+      <div class="print-item">
+        <strong>4. Narrow Subject to Find &amp; Saved List</strong><br />
+        Type a specific topic (e.g., <em>pruning Japanese maples</em>). After each scan, the subject saves to the dropdown list automatically and the box clears. Use <strong>Delete Item</strong> or <strong>Clear List</strong> to manage saved subjects.
+      </div>
+      <div class="print-item">
+        <strong>5. Analyze Bookshelf</strong><br />
+        Sends your photo to the selected AI provider, highlights matching books with numbered boxes, and lists titles, authors, and estimated pages/chapters. Keep the screen open while the spinner runs.
+      </div>
+      <div class="print-item">
+        <strong>6. Save Marked Photo &amp; Print / Save PDF</strong><br />
+        Tap <strong>Save Marked Photo (PNG)</strong> to open the Share/Save sheet and save to Photos. Tap <strong>Print / Save PDF Report</strong> to print the marked shelf photo on Page 1 and book details starting on Page 2.
+      </div>
+    </div>
   </div>
 
   <!-- On-Screen Print Preview Overlay -->
@@ -1215,6 +1255,20 @@ Return ONLY valid JSON (no markdown fences, no extra prose) matching this schema
     const triggerPrintBtn = document.getElementById("triggerPrintBtn");
     const closePrintPreviewBtn = document.getElementById("closePrintPreviewBtn");
 
+    const helpBtn = document.getElementById("helpBtn");
+    const helpOverlay = document.getElementById("helpOverlay");
+    const closeHelpBtn = document.getElementById("closeHelpBtn");
+    const printHelpBtn = document.getElementById("printHelpBtn");
+    const helpPrintableArea = document.getElementById("helpPrintableArea");
+
+    helpBtn.addEventListener("click", () => helpOverlay.classList.add("show"));
+    closeHelpBtn.addEventListener("click", () => helpOverlay.classList.remove("show"));
+    printHelpBtn.addEventListener("click", () => {
+      document.getElementById("printReport").innerHTML = helpPrintableArea.innerHTML;
+      helpOverlay.classList.remove("show");
+      setTimeout(() => window.print(), 80);
+    });
+
     let currentShareFile = null;
 
     function canvasToPngFile(canvas, fileName) {
@@ -1328,13 +1382,15 @@ Return ONLY valid JSON (no markdown fences, no extra prose) matching this schema
       `).join("");
 
       const reportHtml = `
-        <h1>Bookshelf Subject Finder Report</h1>
-        <div class="print-meta">
-          <strong>Subject:</strong> ${esc(subjectText)}<br />
-          <strong>Date:</strong> ${new Date().toLocaleString()}<br />
-          <strong>Total on Shelf:</strong> ~${totalNum} (${checkedNum} checked, ${unreadableNum} too blurry/skipped) &nbsp;|&nbsp; <strong>Matches Found:</strong> ${matches.length}
+        <div class="print-page-one">
+          <h1>Bookshelf Subject Finder Report</h1>
+          <div class="print-meta">
+            <strong>Subject:</strong> ${esc(subjectText)}<br />
+            <strong>Date:</strong> ${new Date().toLocaleString()}<br />
+            <strong>Total on Shelf:</strong> ~${totalNum} (${checkedNum} checked, ${unreadableNum} too blurry/skipped) &nbsp;|&nbsp; <strong>Matches Found:</strong> ${matches.length}
+          </div>
+          <img src="${imgData}" alt="Marked bookshelf photo" />
         </div>
-        <img src="${imgData}" alt="Marked bookshelf photo" />
         <div class="print-books-start">
           ${rowsHtml}
         </div>

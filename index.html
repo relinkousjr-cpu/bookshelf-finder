@@ -465,6 +465,10 @@
         To use the free tier, go to <strong>aistudio.google.com/apikey</strong> in Safari, sign in with a Google account, tap <strong>Create API key</strong>, and copy it (no credit card required).<br />
         Then tap <strong>API Settings</strong> in this app, choose <strong>Google Gemini</strong>, select <strong>gemini-3.5-flash-lite</strong>, paste your key, and tap <strong>Save Settings</strong>. Keys are saved privately on this device only.
       </div>
+      <div class="print-item">
+        <strong>2. Notes (Top Right)</strong><br />
+        Then tap <strong>API Settings</strong> in this app, choose <strong>Google Gemini</strong>, select <strong>gemini-3.5-flash-lite</strong>, paste your key, and tap <strong>Save Settings</strong>. Keys are saved privately on this device only.
+      </div>
       </div>
       <div class="print-item">
         <strong>2. Notes (Top Right)</strong><br />
@@ -1413,8 +1417,15 @@ Return ONLY valid JSON (no markdown fences, no extra prose) matching this schema
         </div>
       `;
 
-      document.getElementById("printReport").innerHTML = reportHtml;
-      window.print();
+      const printReportEl = document.getElementById("printReport");
+      printReportEl.innerHTML = reportHtml;
+      const printImg = printReportEl.querySelector("img");
+      if (printImg && !printImg.complete) {
+        printImg.onload = () => setTimeout(() => window.print(), 80);
+        printImg.onerror = () => window.print();
+      } else {
+        setTimeout(() => window.print(), 100);
+      }
     });
   </script>
 </body>

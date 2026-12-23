@@ -550,6 +550,7 @@
     const customEndpointInput = document.getElementById("customEndpointInput");
     const modelInput = document.getElementById("modelInput");
     const apiKeyInput = document.getElementById("apiKeyInput");
+    const compatWarning = document.getElementById("compatWarning");
     const providerHelp = document.getElementById("providerHelp");
     const settingsCard = document.getElementById("settingsCard");
     const toggleSettingsBtn = document.getElementById("toggleSettingsBtn");
@@ -797,8 +798,6 @@
 
     providerSelect.addEventListener("change", () => applyProviderUI(providerSelect.value, false));
     toggleSettingsBtn.addEventListener("click", () => settingsCard.classList.toggle("hidden"));
-
-    const compatWarning = document.getElementById("compatWarning");
 
     function getCompatibilityIssue(provider, model, apiKey) {
       const m = (model || "").toLowerCase().trim();

@@ -1179,8 +1179,17 @@ Return ONLY valid JSON (no markdown fences, no extra prose) matching this schema
       const badgeRadius = Math.max(18, Math.round(Math.min(w, h) * 0.025));
 
       matches.forEach((m, idx) => {
-        if (!Array.isArray(m.box_2d) || m.box_2d.length !== 4) return;
-        const [ymin, xmin, ymax, xmax] = m.box_2d;
+        let box = m.box_2d;
+        if (typeof box === "string") {
+          box = box.replace(/[\[\]]/g, "").split(",").map(Number);
+        } else if (box && !Array.isArray(box) && typeof box === "object") {
+          box = [box.ymin, box.xmin, box.ymax, box.xmax];
+        }
+        if (!Array.isArray(box) || box.length !== 4 || box.some((n) => isNaN(Number(n)))) {
+          console.warn("Skipped drawing box for match #" + (idx + 1), m);
+          return;
+        }
+        const [ymin, xmin, ymax, xmax] = box.map(Number);
         const color = COLORS[idx % COLORS.length];
         const x = (xmin / 1000) * w;
         const y = (ymin / 1000) * h;

@@ -1189,7 +1189,13 @@ Return ONLY valid JSON (no markdown fences, no extra prose) matching this schema
           console.warn("Skipped drawing box for match #" + (idx + 1), m);
           return;
         }
-        const [ymin, xmin, ymax, xmax] = box.map(Number);
+        let [ymin, xmin, ymax, xmax] = box.map(Number);
+        if (Math.max(ymin, xmin, ymax, xmax) <= 1) {
+          ymin *= 1000;
+          xmin *= 1000;
+          ymax *= 1000;
+          xmax *= 1000;
+        }
         const color = COLORS[idx % COLORS.length];
         const x = (xmin / 1000) * w;
         const y = (ymin / 1000) * h;
